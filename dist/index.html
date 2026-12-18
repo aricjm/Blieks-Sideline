@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#e41c38" />
+    <meta name="description" content="Nebraska, Iowa, and Pittsburgh Steelers scores, schedules, and game stats." />
+    <title>Blieks's Sideline · Nebraska · Iowa · Steelers</title>
+    <link rel="icon" type="image/png" href="assets/app_logo.png">
+    <link rel="apple-touch-icon" href="assets/app_logo.png">
+    <link rel="preconnect" href="https://site.api.espn.com" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./tampa-theme.css" />
+    <script defer src="./app.js"></script>
+    <script defer src="./hero-carousel.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Blieks's Sideline home">
+          <span class="brand-mark" aria-hidden="true"><img src="./assets/app_logo.png" alt="" /></span>
+          <span class="brand-copy"><strong>BLIEK'S</strong><small>SIDELINE</small></span>
+        </a>
+        <div class="header-actions">
+          <span class="live-indicator" hidden><i></i> LIVE SCORES</span>
+          <button class="icon-button" id="settings-button" aria-label="Open settings" title="Settings">
+            <img src="./assets/settings.png" alt="" aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero" aria-labelledby="page-title">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="gold-rule"></span> NEBRASKA · IOWA · PITTSBURGH · GAME DAY, EVERY DAY</div>
+            <h1 id="page-title">Nebraska. Iowa.<br /><em>Pittsburgh.</em><br />One sideline.</h1>
+            <p>Cornhuskers. Hawkeyes. Steelers. Every game, every score.</p>
+          </div>
+          <div class="hero-ball" data-hero-carousel role="region" aria-roledescription="carousel" aria-label="Nebraska, Iowa, and Pittsburgh team artwork" tabindex="0">
+            <div class="hero-carousel-track" data-carousel-track>
+              <div class="hero-carousel-slide is-active" role="group" aria-roledescription="slide" aria-label="1 of 6"><img src="./assets/heros1.png" alt="Nebraska, Iowa, and Pittsburgh team artwork, image 1 of 6" fetchpriority="high" /></div>
+              <div class="hero-carousel-slide" role="group" aria-roledescription="slide" aria-label="2 of 6" aria-hidden="true"><img src="./assets/heros2.png" alt="Nebraska, Iowa, and Pittsburgh team artwork, image 2 of 6" loading="lazy" /></div>
+              <div class="hero-carousel-slide" role="group" aria-roledescription="slide" aria-label="3 of 6" aria-hidden="true"><img src="./assets/heros3.png" alt="Nebraska, Iowa, and Pittsburgh team artwork, image 3 of 6" loading="lazy" /></div>
+              <div class="hero-carousel-slide" role="group" aria-roledescription="slide" aria-label="4 of 6" aria-hidden="true"><img src="./assets/heros4.png" alt="Nebraska, Iowa, and Pittsburgh team artwork, image 4 of 6" loading="lazy" /></div>
+              <div class="hero-carousel-slide" role="group" aria-roledescription="slide" aria-label="5 of 6" aria-hidden="true"><img src="./assets/heros5.png" alt="Nebraska, Iowa, and Pittsburgh team artwork, image 5 of 6" loading="lazy" /></div>
+              <div class="hero-carousel-slide" role="group" aria-roledescription="slide" aria-label="6 of 6" aria-hidden="true"><img src="./assets/heros6.png" alt="Nebraska, Iowa, and Pittsburgh team artwork, image 6 of 6" loading="lazy" /></div>
+            </div>
+            <div class="hero-carousel-dots" role="group" aria-label="Choose an image">
+              <button class="hero-carousel-dot is-active" type="button" data-carousel-dot="0" aria-label="Show image 1 of 6" aria-pressed="true"></button>
+              <button class="hero-carousel-dot" type="button" data-carousel-dot="1" aria-label="Show image 2 of 6" aria-pressed="false"></button>
+              <button class="hero-carousel-dot" type="button" data-carousel-dot="2" aria-label="Show image 3 of 6" aria-pressed="false"></button>
+              <button class="hero-carousel-dot" type="button" data-carousel-dot="3" aria-label="Show image 4 of 6" aria-pressed="false"></button>
+              <button class="hero-carousel-dot" type="button" data-carousel-dot="4" aria-label="Show image 5 of 6" aria-pressed="false"></button>
+              <button class="hero-carousel-dot" type="button" data-carousel-dot="5" aria-label="Show image 6 of 6" aria-pressed="false"></button>
+            </div>
+          </div>
+          <div class="hero-grain" aria-hidden="true"></div>
+        </section>
+
+        <section class="scoreboard-section" aria-label="Nebraska, Iowa, and Steelers scoreboard">
+          <div class="section-heading">
+            <div><div class="eyebrow"><span class="gold-rule"></span> THE SCOREBOARD</div><h2>Game day <span>central</span></h2></div>
+            <div class="score-controls"><button class="upcoming-button" id="upcoming-button" type="button" hidden>All upcoming</button><label class="date-control"><span class="sr-only">Select game date</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z"/></svg><input id="game-date" type="date" /></label></div>
+          </div>
+
+          <div class="team-pills" role="group" aria-label="Filter games by team and sport">
+            <details class="team-filter" data-team-name="Nebraska" style="--team-accent:#e41c38">
+              <summary class="team-pill active" aria-label="Nebraska, 5 of 5 sports selected"><span>NEBRASKA</span><span class="filter-count" aria-hidden="true">5/5</span><span class="filter-chevron" aria-hidden="true">⌄</span></summary>
+              <div class="sport-filter-menu" role="group" aria-label="Nebraska sports">
+                <label class="sport-filter-option"><input type="checkbox" data-team="nebraska-football" checked /> Football</label>
+                <label class="sport-filter-option"><input type="checkbox" data-team="nebraska-mens-basketball" checked /> Men's basketball</label>
+                <label class="sport-filter-option"><input type="checkbox" data-team="nebraska-womens-basketball" checked /> Women's basketball</label>
+                <label class="sport-filter-option"><input type="checkbox" data-team="nebraska-volleyball" checked /> Volleyball</label>
+                <label class="sport-filter-option"><input type="checkbox" data-team="nebraska-wrestling" checked /> Wrestling</label>
+              </div>
+            </details>
+            <details class="team-filter" data-team-name="Iowa" style="--team-accent:#ffcd00">
+              <summary class="team-pill active" aria-label="Iowa, 5 of 5 sports selected"><span>IOWA</span><span class="filter-count" aria-hidden="true">5/5</span><span class="filter-chevron" aria-hidden="true">⌄</span></summary>
+              <div class="sport-filter-menu" role="group" aria-label="Iowa sports">
+                <label class="sport-filter-option"><input type="checkbox" data-team="iowa-football" checked /> Football</label>
+                <label class="sport-filter-option"><input type="checkbox" data-team="iowa-mens-basketball" checked /> Men's basketball</label>
+                <label class="sport-filter-option"><input type="checkbox" data-team="iowa-womens-basketball" checked /> Women's basketball</label>
+                <label class="sport-filter-option"><input type="checkbox" data-team="iowa-volleyball" checked /> Volleyball</label>
+                <label class="sport-filter-option"><input type="checkbox" data-team="iowa-wrestling" checked /> Wrestling</label>
+              </div>
+            </details>
+            <button class="team-pill active" type="button" data-team="steelers-football" style="--team-accent:#ffb612" aria-pressed="true">STEELERS</button>
+          </div>
+
+          <div class="refresh-note" id="refresh-note" aria-live="polite"><span class="refresh-spinner"></span><span id="refresh-message">Pull down to refresh scores</span></div>
+          <div class="game-list" id="game-list" aria-live="polite" aria-busy="true">
+            <div class="loading-card"><span class="refresh-spinner"></span><span>Finding Nebraska, Iowa, and Steelers games…</span></div>
+          </div>
+          <p class="data-note">Scores and stats from ESPN · Updated <span id="updated-time">—</span></p>
+        </section>
+      </main>
+      <footer><span class="footer-mark"><img src="./assets/app_logo.png" alt="" /></span><span>MADE FOR HUSKER, HAWKEYE & STEELERS FANS</span><span class="footer-line"></span><span class="footer-cheer">GO BIG RED · GO HAWKEYES · HERE WE GO!</span></footer>
+    </div>
+
+    <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+      <form method="dialog" class="dialog-top"><div><div class="eyebrow"><span class="gold-rule"></span> YOUR PREFERENCES</div><h2 id="settings-title">Settings</h2></div><button class="icon-button close-button" aria-label="Close settings">×</button></form>
+      <div class="setting-row"><div><strong>Time zone</strong><p>Show game times in your local zone.</p></div><select id="timezone-select" aria-label="Time zone"><option value="ET">Eastern (ET)</option><option value="CT">Central (CT)</option><option value="MT">Mountain (MT)</option><option value="PT">Pacific (PT)</option></select></div>
+      <p class="dialog-foot">Your choice is saved on this device.</p>
+    </dialog>
+    <div class="pull-indicator" id="pull-indicator" aria-hidden="true"><span class="refresh-spinner"></span> Refreshing scores</div>
+  </body>
+</html>
