@@ -38,6 +38,15 @@
 .sport-filter-option:hover{background:#242526}
 .sport-filter-option input{width:14px;height:14px;margin:0;accent-color:var(--team-accent,#e41c38)}
 .sport-filter-option input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sport-filter-menu{max-height:min(60vh,400px);overflow-y:auto}
+.favorite-settings{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:8px}
+.favorite-settings h3,.favorite-settings p{margin:0}.favorite-settings h3{font:700 20px 'Barlow Condensed',sans-serif;text-transform:uppercase}.favorite-settings p{color:var(--muted);font-size:11px}
+.favorite-settings label{font-size:11px;font-weight:700}.favorite-settings select,.favorite-settings input,.favorite-settings button{width:100%;min-height:38px;border:1px solid #3b3c3d;border-radius:4px;background:#202122;color:var(--white);padding:8px}
+.favorite-settings button{cursor:pointer;border-color:#8f1728}.favorite-settings button:disabled,.favorite-settings select:disabled,.favorite-settings input:disabled{opacity:.5;cursor:not-allowed}
+.favorite-settings #favorite-status:empty{display:none}.favorite-settings #favorite-status{color:#f5eada}
+#favorite-list{list-style:none;padding:0;margin:0;display:grid;gap:6px}#favorite-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}#favorite-list li button{width:auto;min-height:32px;font-size:11px}
+.favorite-filter-status{color:#e8b3b5;font-size:11px}
+.golf-content{padding:10px 14px 14px}.golf-content h3{margin:0 0 10px;font:700 19px 'Barlow Condensed',sans-serif}.golf-content a{display:inline-block;margin-top:10px;color:var(--gold);font-size:11px}
 .stats-tabs button.selected{border-bottom:2px solid var(--team-accent,var(--accent,#e41c38))}.basketball-stats-table .player-heading{background:#2b171b}.totals-table td,.totals-table .player-heading,.football-stats-table .football-total-row th,.football-stats-table .football-total-row td{background:#242526;color:#f5eada}
 .score-controls .upcoming-button{border-color:#8f1728;background:#26090e;color:#f5eada}.score-controls .upcoming-button:hover{border-color:var(--accent);color:#fff}.date-divider{color:#f5eada}.date-divider:before{background:linear-gradient(90deg,transparent,#9d1d31)}.date-divider:after{background:linear-gradient(90deg,#9d1d31,transparent)}
 .stat-chip b{color:#f5eada}.team-row.winner .team-rank{background:color-mix(in srgb,var(--team-accent,#e41c38) 22%,#171a1e);border-color:var(--team-accent,#e41c38)}

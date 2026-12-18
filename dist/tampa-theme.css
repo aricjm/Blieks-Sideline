@@ -1,8 +1,8 @@
 :root{--accent:#e41c38;--gold:#f5eada;--red:#e41c38;--lightning-blue:#e41c38;--rays-blue:#ffcd00;--buccaneers-red:#ffb612}
 body{background:radial-gradient(ellipse 82% 430px at 50% -260px,#5a101e 0%,transparent 76%),var(--bg)}
-.brand-mark,.brand-mark img{background:#e41c38;color:#fff;border-radius:50%;width:39px;height:39px;display:grid;place-items:center}
-.brand-mark{overflow:hidden;background:#111;border:1px solid #4a4a4a}
-.brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:50%}
+.brand-mark,.brand-mark img{background:transparent;border:0;border-radius:0;width:39px;height:39px}
+.brand-mark{overflow:visible}
+.brand-mark img{display:block;object-fit:contain}
 .brand-mark span{display:none}
 .brand-mark span{color:#fff;font:900 17px 'Barlow Condensed',sans-serif;letter-spacing:-1px;margin:0;transform:rotate(-8deg)}
 .brand-copy strong{color:#f7f6f2}

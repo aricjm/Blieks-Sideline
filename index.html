@@ -87,22 +87,43 @@
               </div>
             </details>
             <button class="team-pill active" type="button" data-team="steelers-football" style="--team-accent:#ffb612" aria-pressed="true">STEELERS</button>
+            <details class="team-filter" id="favorites-filter" data-team-name="Favorites" data-filter-kind="favorites" style="--team-accent:#e41c38" hidden>
+              <summary class="team-pill"><span>FAVORITES</span><span class="filter-count" aria-hidden="true">0/0</span><span class="filter-chevron" aria-hidden="true">⌄</span></summary>
+              <div class="sport-filter-menu" role="group" aria-label="Favorite teams and golfers">
+                <label class="sport-filter-option select-all-option"><input type="checkbox" class="select-all-sports" /> Select all</label>
+                <div id="favorite-filter-options"></div>
+              </div>
+            </details>
           </div>
 
+          <p id="favorite-filter-status" class="favorite-filter-status" role="alert" hidden></p>
           <div class="refresh-note" id="refresh-note" aria-live="polite"><span class="refresh-spinner"></span><span id="refresh-message">Pull down to refresh scores</span></div>
           <div class="game-list" id="game-list" aria-live="polite" aria-busy="true">
             <div class="loading-card"><span class="refresh-spinner"></span><span>Finding Nebraska, Iowa, and Steelers games…</span></div>
           </div>
-          <p class="data-note">Scores and stats from ESPN · Updated <span id="updated-time">—</span></p>
+          <p class="data-note">Scores and stats from ESPN, NCAA and OpenTW · Updated <span id="updated-time">—</span></p>
         </section>
       </main>
-      <footer><span class="footer-mark"><img src="./assets/app_logo.png" alt="" /></span><span>MADE FOR HUSKER, HAWKEYE & STEELERS FANS</span><span class="footer-line"></span><span class="footer-cheer">GO BIG RED · GO HAWKEYES · HERE WE GO!</span></footer>
+      <footer><span class="footer-mark"><img src="./assets/app_logo.png" alt="" /></span><span>MADE FOR A HUSKER, HAWKEYE & STEELERS FAMILY</span><span class="footer-line"></span><span class="footer-cheer">GO BIG RED · GO HAWKEYES · HERE WE GO!</span></footer>
     </div>
 
     <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
       <form method="dialog" class="dialog-top"><div><div class="eyebrow"><span class="gold-rule"></span> YOUR PREFERENCES</div><h2 id="settings-title">Settings</h2></div><button class="icon-button close-button" aria-label="Close settings">×</button></form>
       <div class="setting-row"><div><strong>Time zone</strong><p>Show game times in your local zone.</p></div><select id="timezone-select" aria-label="Time zone"><option value="ET">Eastern (ET)</option><option value="CT">Central (CT)</option><option value="MT">Mountain (MT)</option><option value="PT">Pacific (PT)</option></select></div>
-      <p class="dialog-foot">Your choice is saved on this device.</p>
+      <section class="favorite-settings" aria-labelledby="favorites-title">
+        <h3 id="favorites-title">Favorite teams and golfers</h3>
+        <p>Choose a league and team or golfer to add to your scoreboard.</p>
+        <label for="favorite-league">League</label>
+        <select id="favorite-league"><option value="">Choose a league</option><option value="nfl">NFL</option><option value="college-football">NCAAF</option><option value="mens-college-basketball">NCAAM</option><option value="womens-college-basketball">NCAAW</option><option value="wnba">WNBA</option><option value="nba">NBA</option><option value="mlb">MLB</option><option value="nhl">NHL</option><option value="pga">PGA</option></select>
+        <label for="favorite-search" id="favorite-search-label">Search teams</label>
+        <input id="favorite-search" type="search" placeholder="Type a team name" disabled />
+        <label for="favorite-team" id="favorite-team-label">Team</label>
+        <select id="favorite-team" disabled><option value="">Choose a league first</option></select>
+        <button id="favorite-add" type="button" disabled>Add favorite</button>
+        <p id="favorite-status" role="status" aria-live="polite"></p>
+        <ul id="favorite-list" aria-label="Saved favorites"></ul>
+      </section>
+      <p class="dialog-foot">Your choices are saved on this device.</p>
     </dialog>
     <div class="pull-indicator" id="pull-indicator" aria-hidden="true"><span class="refresh-spinner"></span> Refreshing scores</div>
   </body>

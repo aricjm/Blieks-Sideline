@@ -1,4 +1,10 @@
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports';
+const OPENTW = 'https://opentw-api.vehbi.me';
+const WRESTLING_TOURNAMENTS = {
+  'iowa-wrestling:2027-01-02': { id: '1602521132', type: 'open', query: '2027 Soldier Salute' },
+  'iowa-wrestling:2027-03-06': { id: '1025140132', type: 'predefined', query: '2027 Big Ten Wrestling Championships' },
+  'nebraska-wrestling:2027-03-06': { id: '1025140132', type: 'predefined', query: '2027 Big Ten Wrestling Championships' }
+};
 const TEAMS = [
   { key: 'nebraska-football', sport: 'football', league: 'college-football', teamId: '158', shortLeague: 'NCAA FB', color: '#e41c38', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] },
   { key: 'nebraska-mens-basketball', sport: 'basketball', league: 'mens-college-basketball', teamId: '158', shortLeague: 'MEN', color: '#e41c38', periods: 2, keys: ['1', '2', 'OT'] },
@@ -10,6 +16,18 @@ const TEAMS = [
   { key: 'iowa-volleyball', sport: 'volleyball', league: 'womens-college-volleyball', teamId: '2294', shortLeague: 'VB', color: '#ffcd00', periods: 5, keys: ['1', '2', '3', '4', '5'] },
   { key: 'steelers-football', sport: 'football', league: 'nfl', teamId: '23', shortLeague: 'NFL', color: '#ffb612', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] }
 ];
+const FAVORITE_LEAGUES = {
+  nfl: { sport: 'football', shortLeague: 'NFL', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] },
+  'college-football': { sport: 'football', shortLeague: 'NCAAF', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] },
+  'mens-college-basketball': { sport: 'basketball', shortLeague: 'NCAAM', periods: 2, keys: ['1', '2', 'OT'] },
+  'womens-college-basketball': { sport: 'basketball', shortLeague: 'NCAAW', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] },
+  wnba: { sport: 'basketball', shortLeague: 'WNBA', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] },
+  nba: { sport: 'basketball', shortLeague: 'NBA', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] },
+  mlb: { sport: 'baseball', shortLeague: 'MLB', periods: 9, keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
+  nhl: { sport: 'hockey', shortLeague: 'NHL', periods: 3, keys: ['1', '2', '3', 'OT'] },
+  pga: { sport: 'golf', shortLeague: 'PGA' }
+};
+const FAVORITES_STORAGE = 'blieks-sideline-favorites';
 const WRESTLING_EVENTS = [
   { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Wyoming', date: '2026-11-08T19:00:00-06:00', venue: 'Devaney Center', location: 'Lincoln, NE', homeAway: 'home', score: ['28', '9'], complete: true },
   { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Oklahoma State', date: '2026-11-13T19:00:00-06:00', venue: 'Gallagher-Iba Arena', location: 'Stillwater, OK', homeAway: 'away', score: ['6', '27'], complete: true },
@@ -60,9 +78,49 @@ let selectedDateMode = false;
 const rosterStatsCache = new Map();
 const standingsCache = new Map();
 const visibleTeams = new Set([...TEAMS.map(config => config.key), ...WRESTLING_EVENTS.map(event => event.key)]);
+let favoriteStorageError = '';
+function readFavorites() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(FAVORITES_STORAGE) || '[]');
+    if (!Array.isArray(stored)) throw new Error('Expected an array of favorite teams');
+    const keys = new Set();
+    return stored.filter(item => {
+      if (!item || !Object.hasOwn(FAVORITE_LEAGUES, item.league) || !/^\d+$/.test(item.id) ||
+          typeof item.name !== 'string' || !item.name.trim() || !/^#[0-9a-f]{6}$/i.test(item.color) ||
+          typeof item.selected !== 'boolean') throw new Error('Invalid favorite team');
+      const key = `${item.league}:${item.id}`;
+      if (keys.has(key)) throw new Error('Duplicate favorite team');
+      keys.add(key);
+      return true;
+    });
+  } catch (error) {
+    console.error('Unable to read saved favorites:', error);
+    favoriteStorageError = 'Saved favorites could not be read on this device.';
+    return [];
+  }
+}
+let favorites = readFavorites();
+function favoriteKey(favorite) { return `favorite:${favorite.league}:${favorite.id}`; }
+function favoriteConfig(favorite) {
+  return { ...FAVORITE_LEAGUES[favorite.league], league: favorite.league, teamId: favorite.id,
+    key: favoriteKey(favorite), color: favorite.color };
+}
+favorites.forEach(favorite => { if (favorite.selected) visibleTeams.add(favoriteKey(favorite)); });
+function saveFavorites() {
+  try {
+    localStorage.setItem(FAVORITES_STORAGE, JSON.stringify(favorites));
+    favoriteStorageError = '';
+    return true;
+  } catch (error) {
+    console.error('Unable to save favorites:', error);
+    favoriteStorageError = 'Favorites could not be saved on this device.';
+    return false;
+  }
+}
 let feedGames = [];
 let feedErrors = [];
 let feedReady = false;
+let feedAllSourcesFailed = false;
 
 function todayString() {
   const now = new Date();
@@ -82,40 +140,63 @@ function formatDateHeading(date) {
 }
 function renderGameFeed(games, groupByDate) {
   let previousDate = '';
-  return games.map(({ event, config }) => {
+  return games.map(({ event, config, golfConfigs }) => {
     const date = new Date(event.date || event.competitions?.[0]?.date);
     const key = localDateKey(date);
     const divider = groupByDate && key !== previousDate ? `<div class="date-divider"><span>${safeText(formatDateHeading(date))}</span></div>` : '';
     previousDate = key;
-    return `${divider}${renderGame(event, config)}`;
+    return `${divider}${config.sport === 'golf' ? renderGolfTournament(event, golfConfigs) : renderGame(event, config)}`;
   }).join('');
 }
 function renderFilteredFeed(groupByDate) {
   if (!feedReady) return;
   if (!visibleTeams.size) {
-    gameList.innerHTML = '<div class="empty-card"><strong>No sports selected</strong><small>Choose a sport from Nebraska or Iowa, or turn on the Steelers filter.</small></div>';
+    gameList.innerHTML = '<div class="empty-card"><strong>No teams selected</strong><small>Choose a team or sport from the filters above.</small></div>';
     return;
   }
-  const games = feedGames.filter(({ config }) => visibleTeams.has(config.key));
+  const seen = new Map();
+  for (const { config, event } of feedGames) {
+    if (!visibleTeams.has(config.key)) continue;
+    const key = `${config.sport}:${config.league}:${event.id}`;
+    if (config.sport === 'golf') {
+      if (!seen.has(key)) seen.set(key, { event, config, golfConfigs: [] });
+      seen.get(key).golfConfigs.push(config);
+    } else if (!seen.has(key)) seen.set(key, { event, config });
+  }
+  const games = [...seen.values()];
   if (games.length) {
     gameList.innerHTML = renderGameFeed(games, groupByDate);
     if (feedErrors.length) gameList.insertAdjacentHTML('beforeend', '<div class="error-card">Some ESPN scoreboards could not be reached. Showing available games.</div>');
-  } else if (feedErrors.length === TEAMS.length) {
+  } else if (feedAllSourcesFailed) {
     gameList.innerHTML = '<div class="error-card">Scores could not be loaded from ESPN. Check your connection and pull down to retry.</div>';
   } else {
-    gameList.innerHTML = `<div class="empty-card"><strong>No games for the selected teams</strong><small>${selectedDateMode ? 'Pick another day to check the schedule.' : 'Upcoming Nebraska, Iowa, and Steelers games will appear here.'}</small></div>`;
+    gameList.innerHTML = `<div class="empty-card"><strong>No games for the selected teams</strong><small>${selectedDateMode ? 'Pick another day to check the schedule.' : 'Upcoming games for your selected teams will appear here.'}</small></div>`;
+    if (feedErrors.length) gameList.insertAdjacentHTML('beforeend', '<div class="error-card">Some ESPN scoreboards could not be reached. Games may be missing.</div>');
   }
 }
 function updateTeamFilter(details) {
   const checkboxes = [...details.querySelectorAll('input[data-team]')];
   const selectedCount = checkboxes.filter(checkbox => checkbox.checked).length;
   const selectAll = $('.select-all-sports', details);
-  selectAll.checked = selectedCount === checkboxes.length;
+  selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
   selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
   const summary = $('summary', details);
   summary.classList.toggle('active', selectedCount > 0);
-  summary.setAttribute('aria-label', `${details.dataset.teamName}, ${selectedCount} of ${checkboxes.length} sports selected`);
+  summary.setAttribute('aria-label', `${details.dataset.teamName}, ${selectedCount} of ${checkboxes.length} ${details.dataset.filterKind || 'sports'} selected`);
   $('.filter-count', summary).textContent = `${selectedCount}/${checkboxes.length}`;
+}
+function isCollegeLeague(league) {
+  return league === 'college-football' || league === 'mens-college-basketball' ||
+    league === 'womens-college-basketball' || league === 'womens-college-volleyball' || league === 'wrestling';
+}
+function teamLogo(team, league) {
+  if (isCollegeLeague(league) && String(team?.id) === '2294') return './assets/iowa_logo.png';
+  return team?.logo || team?.logos?.[0]?.href;
+}
+function collegeRank(competitor, league) {
+  if (!isCollegeLeague(league) || league === 'wrestling') return null;
+  const rank = Number(competitor.curatedRank?.current);
+  return Number.isInteger(rank) && rank >= 1 && rank <= 25 ? rank : null;
 }
 function getTeam(event, homeAway) { return event.competitions?.[0]?.competitors?.find(c => c.homeAway === homeAway) || {}; }
 function hasFeaturedTeam(event, config) { return event.competitions?.[0]?.competitors?.some(c => String(c.team?.id) === config.teamId); }
@@ -143,6 +224,53 @@ async function fetchScoreboard(config, date) {
 async function fetchUpcomingSchedule(config) {
   return (await fetchTeamSchedule(config)).filter(({ event }) => isLiveOrUpcoming(event));
 }
+async function fetchGolfScoreboard(configs, date) {
+  const query = date ? `?dates=${date.replaceAll('-', '')}` : '';
+  const response = await fetch(`${ESPN}/golf/pga/scoreboard${query}`, { signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error(`ESPN PGA scoreboard returned ${response.status}`);
+  const data = await response.json();
+  if (!Array.isArray(data.events)) throw new Error('Invalid ESPN PGA scoreboard');
+  const today = new Date().toISOString().slice(0, 10);
+  return data.events.flatMap(event => {
+    if (!date && event.status?.type?.state === 'post' && (event.endDate || event.date).slice(0, 10) < today) return [];
+    const competitors = event.competitions?.[0]?.competitors;
+    if (!Array.isArray(competitors)) throw new Error(`Invalid PGA field for ${event.id}`);
+    return configs.filter(config => competitors.some(player => String(player.id) === config.teamId))
+      .map(config => ({ event, config }));
+  });
+}
+function renderGolfTournament(event, configs) {
+  const competition = event.competitions?.[0] || {};
+  const ids = new Set(configs.map(config => config.teamId));
+  const players = (competition.competitors || []).filter(player => ids.has(String(player.id)));
+  const rows = players.map(player => {
+    const rounds = Array.from({ length: 4 }, (_, index) => {
+      const round = (player.linescores || []).find(item => Number(item.period) === index + 1);
+      return `<td>${safeText(round?.value ?? '—')}</td>`;
+    }).join('');
+    return `<tr><td class="player-name">${safeText(player.athlete?.displayName || player.athlete?.fullName || 'Golfer')}</td>${rounds}<td>${safeText(player.score ?? '—')}</td></tr>`;
+  }).join('');
+  const state = event.status?.type?.state || competition.status?.type?.state;
+  const status = competition.status?.type?.shortDetail || event.status?.type?.description || 'Scheduled';
+  const eventId = String(event.id);
+  const leaderboard = /^\d+$/.test(eventId)
+    ? `<a href="https://www.espn.com/golf/leaderboard?tournamentId=${eventId}" target="_blank" rel="noopener noreferrer">Full leaderboard on ESPN</a>` : '';
+  return `<article class="game-card golf-card" data-sport="golf" data-event="${safeText(eventId)}" style="--team-accent:#e41c38"><div class="game-meta"><div class="meta-left"><span class="status ${state === 'in' ? 'live' : ''}">${safeText(status)}</span></div><div class="meta-right"><span class="league-tag">PGA</span></div></div><div class="golf-content"><h3>${safeText(event.name || 'PGA tournament')}</h3><div class="basketball-table-wrap"><table class="basketball-stats-table"><thead><tr><th class="player-heading">GOLFER</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>TO PAR</th></tr></thead><tbody>${rows}</tbody></table></div>${leaderboard}</div></article>`;
+}
+async function fetchVolleyballScoreboard(date, offset) {
+  const day = new Date(`${date}T00:00:00Z`);
+  if (!Number.isFinite(day.getTime())) throw new Error('Invalid scoreboard date');
+  const dayKey = new Date(day.getTime() + offset * 86400000).toISOString().slice(0, 10).replace(/-/g, '');
+  const response = await fetch(`${ESPN}/volleyball/womens-college-volleyball/scoreboard?dates=${dayKey}&limit=1000`, { signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error(`ESPN scoreboard returned ${response.status}`);
+  const data = await response.json();
+  if (!Array.isArray(data.events)) throw new Error('ESPN scoreboard returned invalid events');
+  return data.events.flatMap(event => TEAMS.filter(config =>
+    config.sport === 'volleyball' && hasFeaturedTeam(event, config) &&
+    Number.isFinite(new Date(event.date || event.competitions?.[0]?.date).getTime()) &&
+    localDateKey(new Date(event.date || event.competitions?.[0]?.date)) === date
+  ).map(config => ({ event, config })));
+}
 function wrestlingEventsForFeed() {
   return WRESTLING_EVENTS
     .filter(item => {
@@ -165,8 +293,10 @@ function wrestlingEventsForFeed() {
 }
 function createWrestlingEvent(item) {
   const state = item.complete ? 'post' : 'pre';
+  const tournament = WRESTLING_TOURNAMENTS[`${item.key}:${item.date.slice(0, 10)}`];
   const team = { id: item.teamId, displayName: item.teamName, shortDisplayName: item.teamName, abbreviation: item.teamId === '158' ? 'NEB' : 'IOWA' };
-  const opponent = { id: '', displayName: item.opponent, shortDisplayName: item.opponent, abbreviation: item.tournament ? 'TMT' : item.opponent.slice(0, 4).toUpperCase() };
+  const opponentId = item.opponent === 'Iowa' ? '2294' : item.opponent === 'Nebraska' ? '158' : '';
+  const opponent = { id: opponentId, displayName: item.opponent, shortDisplayName: item.opponent, abbreviation: item.tournament ? 'TMT' : item.opponent.slice(0, 4).toUpperCase() };
   const home = item.homeAway === 'away'
     ? { team: opponent, homeAway: 'away', score: item.complete ? item.score[1] : '' }
     : { team, homeAway: 'home', score: item.complete ? item.score[0] : '' };
@@ -175,6 +305,7 @@ function createWrestlingEvent(item) {
     : { team: opponent, homeAway: 'away', score: item.complete ? item.score[1] : '' };
   return {
     id: `wrestling-${item.key}-${item.date}`,
+    tournament,
     name: `${item.teamName} vs ${item.opponent}`,
     shortName: `${team.abbreviation} vs ${opponent.abbreviation}`,
     date: item.date,
@@ -201,20 +332,31 @@ async function loadGames() {
   if (!gameList.children.length || $('.loading-card', gameList)) {
     gameList.innerHTML = '<div class="loading-card"><span class="refresh-spinner"></span><span>Finding Nebraska, Iowa, and Steelers games…</span></div>';
   }
-  const results = await Promise.allSettled(TEAMS.map(config => selectedDateMode ? fetchScoreboard(config, dateInput.value) : fetchUpcomingSchedule(config)));
+  const configs = [...TEAMS, ...favorites.map(favoriteConfig)];
+  const requests = configs.filter(config => config.sport !== 'golf').map(config => selectedDateMode ? fetchScoreboard(config, dateInput.value) : fetchUpcomingSchedule(config));
+  const golfConfigs = configs.filter(config => config.sport === 'golf');
+  if (golfConfigs.length) requests.push(fetchGolfScoreboard(golfConfigs, selectedDateMode ? dateInput.value : ''));
+  if (selectedDateMode) requests.push(...[0, 1].map(offset => fetchVolleyballScoreboard(dateInput.value, offset)));
+  const results = await Promise.allSettled(requests);
   if (thisRequest !== requestId) return;
-  const games = [
+  const uniqueGames = new Map();
+  for (const game of [
     ...results.flatMap(result => result.status === 'fulfilled' ? result.value : []),
     ...wrestlingEventsForFeed()
-  ];
+  ]) {
+    const key = `${game.config.key}:${game.event.id}`;
+    if (!uniqueGames.has(key)) uniqueGames.set(key, game);
+  }
+  const games = [...uniqueGames.values()];
   $('.live-indicator').hidden = !games.some(({ event, config }) => {
     const state = event.status?.type?.state || event.competitions?.[0]?.status?.type?.state;
-    return state === 'in' && hasFeaturedTeam(event, config);
+    return state === 'in' && (config.sport === 'golf' || hasFeaturedTeam(event, config));
   });
   games.sort((a, b) => new Date(a.event.date || a.event.competitions?.[0]?.date) - new Date(b.event.date || b.event.competitions?.[0]?.date));
   const errors = results.filter(r => r.status === 'rejected');
   feedGames = games;
   feedErrors = errors;
+  feedAllSourcesFailed = errors.length === results.length;
   feedReady = true;
   renderFilteredFeed(!selectedDateMode);
   $('#updated-time').textContent = new Intl.DateTimeFormat('en-US', { timeZone: ZONES[timezone], hour: 'numeric', minute: '2-digit' }).format(new Date());
@@ -258,7 +400,7 @@ function renderGame(event, config) {
   const periodHeaders = Array.from({ length: periods }, (_, i) => config.keys[i] || (config.sport === 'hockey' ? `OT${i - 2}` : config.sport === 'baseball' ? String(i + 1) : `OT${i - config.periods + 1}`));
   const eventId = safeText(event.id);
   const defaultTab = 'players';
-  return `<article class="game-card" data-event="${eventId}" data-sport="${config.sport}" data-league="${config.league}" data-team-id="${config.teamId}" data-state="${safeText(state)}" data-home-team="${safeText(home.team?.id || '')}" data-away-team="${safeText(away.team?.id || '')}" style="--team-accent:${config.color}">
+  return `<article class="game-card" data-event="${eventId}" data-sport="${config.sport}" data-league="${config.league}" data-team-id="${config.teamId}" data-state="${safeText(state)}" data-home-team="${safeText(home.team?.id || '')}" data-away-team="${safeText(away.team?.id || '')}"${event.tournament ? ` data-tournament-id="${safeText(event.tournament.id)}" data-tournament-type="${safeText(event.tournament.type)}" data-tournament-query="${safeText(event.tournament.query)}"` : ''} style="--team-accent:${config.color}">
     <div class="game-meta"><div class="meta-left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z"/></svg><span>${safeText(date)}</span><span class="status ${state === 'in' ? 'live' : ''}">${safeText(label)}</span></div><div class="meta-right"><span class="league-tag">${leagueCode}</span>${broadcast ? `<span class="channel">${safeText(broadcast)}</span>` : ''}</div></div>
     <div class="score-wrap ${config.sport === 'baseball' ? 'baseball-score' : ''}"><div class="score-head" style="--periods:${periods};--summary-columns:${summaryHeaders.length}"><span></span>${periodHeaders.map(h => `<span>${safeText(h)}</span>`).join('')}${summaryHeaders.map(h => `<span>${safeText(h)}</span>`).join('')}</div>
       ${renderTeamRow(away, awayScores.values, periods, config, false)}${renderTeamRow(home, homeScores.values, periods, config, true)}
@@ -269,15 +411,17 @@ function renderGame(event, config) {
 function renderTeam(competitor, config) {
   const team = competitor.team || {};
   const featured = String(team.id) === config.teamId;
-  const logoSrc = team.logo;
+  const logoSrc = teamLogo(team, config.league);
   const logo = logoSrc ? `<img src="${safeText(logoSrc)}" alt="" loading="lazy" />` : `<span class="team-monogram">${safeText(team.abbreviation || team.shortDisplayName?.slice(0, 2) || '—')}</span>`;
+  const rank = collegeRank(competitor, config.league);
+  const rankBadge = rank === null ? '' : `<span class="team-rank" aria-label="Ranked ${rank}">#${rank}</span>`;
   const displayName = team.displayName || team.name || '';
   const teamLabel = team.location || team.shortDisplayName || team.abbreviation || '';
   const mascotFromDisplayName = teamLabel && displayName.toLowerCase().startsWith(teamLabel.toLowerCase())
     ? displayName.slice(teamLabel.length).trim()
     : '';
   const teamName = mascotFromDisplayName || team.nickname || team.name || team.shortDisplayName || displayName || 'Team';
-  return `<div class="team-info${featured ? ' featured-team' : ''}">${logo}<span class="team-name">${safeText(teamName)}<small>${safeText(teamLabel)}</small></span></div>`;
+  return `<div class="team-info${featured ? ' featured-team' : ''}">${logo}${rankBadge}<span class="team-name">${safeText(teamName)}<small>${safeText(teamLabel)}</small></span></div>`;
 }
 function renderTeamRow(competitor, scores, periods, config) {
   const total = displayScore(competitor.score) === '—' ? teamStatistic(competitor, ['runs']) : displayScore(competitor.score);
@@ -307,10 +451,11 @@ function teamStatMap(team) {
     numeric: comparisonNumber(stat.displayValue ?? stat.value)
   }]));
 }
-function renderComparisonTeam(team, side) {
+function renderComparisonTeam(team, side, card) {
   const data = team?.team || {};
-  const logo = data.logo ? `<img src="${safeText(data.logo)}" alt="" loading="lazy" />` : '';
-  const featured = teamIds.has(String(data.id)) ? ' featured-team' : '';
+  const logoSrc = teamLogo(data, card.dataset.league);
+  const logo = logoSrc ? `<img src="${safeText(logoSrc)}" alt="" loading="lazy" />` : '';
+  const featured = (teamIds.has(String(data.id)) || (String(data.id) === card.dataset.teamId)) ? ' featured-team' : '';
   return `<div class="comparison-team ${side}${featured}">${logo}<span>${safeText(data.shortDisplayName || data.displayName || data.name || 'Team')}</span></div>`;
 }
 function renderGameStatComparison(summary, card) {
@@ -320,7 +465,8 @@ function renderGameStatComparison(summary, card) {
   const home = findTeamPlayerGroup(teams, card.dataset.homeTeam, 1);
   const awayStats = teamStatMap(away || {});
   const homeStats = teamStatMap(home || {});
-  const teamConfig = TEAMS.find(config => config.teamId === card.dataset.teamId);
+  const teamConfig = [...TEAMS, ...favorites.map(favoriteConfig)].find(config =>
+    config.teamId === card.dataset.teamId && config.sport === card.dataset.sport && config.league === card.dataset.league);
   const featuredClass = teamConfig ? ` team-${teamConfig.league}` : '';
   const keys = [...new Set([...awayStats.keys(), ...homeStats.keys()])].filter(Boolean);
   const rows = keys.map(key => {
@@ -332,7 +478,7 @@ function renderGameStatComparison(summary, card) {
     const label = left?.label || right?.label || key;
     return `<div class="comparison-row"><div class="comparison-value away-value">${safeText(left?.display ?? '—')}</div><div class="comparison-track away-track"><span style="--bar-width:${leftWidth}%"></span></div><div class="comparison-category">${safeText(label)}</div><div class="comparison-track home-track"><span style="--bar-width:${rightWidth}%"></span></div><div class="comparison-value home-value">${safeText(right?.display ?? '—')}</div></div>`;
   }).join('');
-  return `<div class="game-comparison${featuredClass}" style="--team-accent:${teamConfig?.color || 'var(--accent)'}"><div class="comparison-team-headings">${renderComparisonTeam(away, 'away')}<span class="comparison-title">TEAM STATS</span>${renderComparisonTeam(home, 'home')}</div>${rows || '<p class="empty-stats">No comparable team stats are available.</p>'}</div>`;
+  return `<div class="game-comparison${featuredClass}" style="--team-accent:${teamConfig?.color || 'var(--accent)'}"><div class="comparison-team-headings">${renderComparisonTeam(away, 'away', card)}<span class="comparison-title">TEAM STATS</span>${renderComparisonTeam(home, 'home', card)}</div>${rows || '<p class="empty-stats">No comparable team stats are available.</p>'}</div>`;
 }
 function extractGameStats(summary, card) {
   return renderGameStatComparison(summary, card);
@@ -356,6 +502,62 @@ function renderSportPlayerTable(team, columnGroups, columns, label) {
     return `${groupName ? `<h5>${safeText(groupName)}</h5>` : ''}<div class="basketball-table-wrap"><table class="basketball-stats-table"><thead><tr><th class="player-heading">PLAYER</th>${headers}</tr></thead><tbody>${body}</tbody></table></div>`;
   }).join('');
   return `<section class="basketball-team-stats sport-team-stats"><h4>${safeText(team.displayName || team.name || 'Team')}</h4>${tables}</section>`;
+}
+const VOLLEYBALL_COLUMNS = [
+  ['K', 'kills', 'kills'], ['E', 'attackErrors', 'errors'], ['TA', 'totalAttempts', 'attempts'],
+  ['PCT', 'successfulAttackPct', 'hitting'], ['AST', 'assists', 'assists'],
+  ['ACE', 'aces', 'aces'], ['DIG', 'digs', 'digs'], ['BLK', 'successfulBlocks', 'blocks'],
+  ['PTS', 'totalPointsScored', 'points']
+];
+let volleyballDataPromise;
+async function fetchVolleyballFallback() {
+  if (!volleyballDataPromise) {
+    volleyballDataPromise = fetch('./data/volleyball-boxscores.json').then(response => {
+      if (!response.ok) throw new Error(`NCAA data returned HTTP ${response.status}`);
+      return response.json();
+    }).then(data => {
+      if (!data || !data.games || typeof data.games !== 'object') throw new Error('Invalid NCAA volleyball data');
+      return data;
+    }).catch(error => {
+      volleyballDataPromise = null;
+      throw error;
+    });
+  }
+  return volleyballDataPromise;
+}
+async function extractVolleyballPlayerStats(summary, card) {
+  const groups = summary.boxscore?.players || [];
+  const sides = [['away', card.dataset.awayTeam], ['home', card.dataset.homeTeam]];
+  const findGroup = id => groups.find(group => String(group.team?.id) === id);
+  const hasPlayers = group => (group?.statistics || []).some(stat => stat.athletes?.length);
+  let fallback;
+  let fallbackError = false;
+  if (sides.some(([, id]) => !hasPlayers(findGroup(id)))) {
+    try { fallback = await fetchVolleyballFallback(); }
+    catch (error) {
+      console.error('Unable to load NCAA volleyball player stats:', error);
+      fallbackError = true;
+    }
+  }
+  const box = fallback?.games?.[card.dataset.event];
+  const sections = sides.map(([side, id]) => {
+    const group = findGroup(id);
+    if (hasPlayers(group)) {
+      const stats = group.statistics.filter(stat => stat.athletes?.length);
+      return renderSportPlayerTable(group.team || {}, stats, stat => VOLLEYBALL_COLUMNS.map(([label, key]) => ({
+        label, index: (stat.keys || stat.labels || []).indexOf(key)
+      })), 'Player stats are not available.');
+    }
+    const team = box?.teams?.find(item => item.isHome === (side === 'home'));
+    if (!Array.isArray(team?.players) || !team.players.length) {
+      const name = group?.team?.displayName || (side === 'home' ? 'Home team' : 'Away team');
+      return `<section class="basketball-team-stats"><h4>${safeText(name)}</h4><p class="empty-stats">${fallbackError ? 'NCAA player stats could not be loaded. Close and reopen to retry.' : 'Player stats are not available for this team.'}</p></section>`;
+    }
+    const headers = VOLLEYBALL_COLUMNS.map(([label]) => `<th>${safeText(label)}</th>`).join('');
+    const rows = team.players.map(player => `<tr><td class="player-name">${safeText(player.name)}</td>${VOLLEYBALL_COLUMNS.map(([, , key]) => `<td>${safeText(player[key] ?? '—')}</td>`).join('')}</tr>`).join('');
+    return `<section class="basketball-team-stats"><h4>${safeText(team.name)} · NCAA BOX SCORE</h4><div class="basketball-table-wrap"><table class="basketball-stats-table"><thead><tr><th class="player-heading">PLAYER</th>${headers}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  });
+  return { html: sections.join(''), retry: fallbackError };
 }
 function extractHockeyPlayerStats(summary) {
   const groups = summary.boxscore?.players || [];
@@ -797,7 +999,7 @@ function renderStandingsTable(title, entries, league, teamId, opponentIds) {
     const id = String(team.id || '');
     const isFeatured = id === teamId;
     const isOpponent = !isFeatured && opponentIds.has(id);
-    const logo = team.logo || team.logos?.[0]?.href;
+    const logo = teamLogo(team, league);
     const name = team.shortDisplayName || team.displayName || team.name || team.abbreviation || 'Team';
     const rowClass = isFeatured ? 'standing-featured' : isOpponent ? 'standing-opponent' : '';
     const cells = columns.map(col => `<td>${safeText(standingStat(entry, col.names).displayValue ?? '—')}</td>`).join('');
@@ -868,6 +1070,80 @@ function renderLeagueStandings(data, card) {
     : '';
   return `<div class="standings-summary">${chips}</div>${divSection}${confSection}`;
 }
+async function fetchOpenTw(path) {
+  const response = await fetch(`${OPENTW}${path}`, { signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error(`OpenTW returned HTTP ${response.status}`);
+  const payload = await response.json();
+  if (!payload.ok || !Array.isArray(payload.data) || !payload.data.every(item => item && typeof item === 'object' && !Array.isArray(item))) {
+    throw new Error('OpenTW returned an invalid response');
+  }
+  return payload.data;
+}
+function wrestlingTeamMatches(name, teamId) {
+  const normalized = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const names = teamId === '158'
+    ? ['nebraska', 'nebraska cornhuskers', 'university of nebraska', 'nebraska-lincoln']
+    : teamId === '2294' ? ['iowa', 'iowa hawkeyes', 'university of iowa'] : [];
+  return names.includes(normalized);
+}
+function renderWrestlingTable(title, headers, rows) {
+  if (!rows.length) return `<p class="empty-stats">No ${safeText(title.toLowerCase())} were provided by OpenTW.</p>`;
+  return `<section class="basketball-team-stats"><h4>${safeText(title)}</h4><div class="basketball-table-wrap"><table class="basketball-stats-table"><thead><tr>${headers.map(header => `<th>${safeText(header)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(value => `<td>${safeText(value ?? '—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+}
+async function loadWrestlingDetails(card, gamePane, playersPane, standingsPane) {
+  const { tournamentId, tournamentType, tournamentQuery, teamId } = card.dataset;
+  if (!tournamentId) {
+    gamePane.innerHTML = '<p class="empty-stats">No verified OpenTW tournament is linked to this event.</p>';
+    playersPane.innerHTML = '<p class="empty-stats">Individual wrestling results and player stats are not available for this event.</p>';
+    if (standingsPane) standingsPane.innerHTML = '<p class="empty-stats">Wrestling standings are not available for this event.</p>';
+    return true;
+  }
+  const loading = '<p class="empty-stats"><span class="refresh-spinner"></span> Loading wrestling data from OpenTW…</p>';
+  [gamePane, playersPane, standingsPane].filter(Boolean).forEach(pane => { pane.innerHTML = loading; });
+  const base = `/tournaments/${encodeURIComponent(tournamentType)}/${encodeURIComponent(tournamentId)}`;
+  const results = await Promise.allSettled([
+    fetchOpenTw(`/tournaments?query=${encodeURIComponent(tournamentQuery)}`),
+    fetchOpenTw(`${base}/results`).then(groups => {
+      if (!groups.every(group => Array.isArray(group.matches) && group.matches.every(match => match && typeof match === 'object'))) {
+        throw new Error('OpenTW returned invalid bout results');
+      }
+      return groups;
+    }),
+    fetchOpenTw(`${base}/wrestlers`),
+    fetchOpenTw(`${base}/team-scores`)
+  ]);
+  const [search, bouts, wrestlers, scores] = results;
+  const tournament = search.status === 'fulfilled'
+    ? search.value.find(item => String(item.id) === tournamentId && item.event_type === tournamentType && item.name === tournamentQuery)
+    : null;
+  const info = tournament
+    ? `<p class="empty-stats">OpenTW: ${safeText(tournament.name)} · ${safeText(tournament.start_date)}${tournament.end_date ? ` to ${safeText(tournament.end_date)}` : ''}</p>`
+    : `<p class="empty-stats">${search.status === 'rejected' ? 'OpenTW tournament search could not be loaded.' : 'The linked tournament could not be verified in OpenTW.'}</p>`;
+  if (!tournament) {
+    gamePane.innerHTML = info;
+    playersPane.innerHTML = '<p class="empty-stats">OpenTW tournament data could not be verified. Close and reopen to retry.</p>';
+    if (standingsPane) standingsPane.innerHTML = '<p class="empty-stats">OpenTW tournament data could not be verified. Close and reopen to retry.</p>';
+    return false;
+  }
+  const failed = result => `<p class="empty-stats">${safeText(result.reason?.message || 'OpenTW could not provide this data')}. Close and reopen to retry.</p>`;
+  if (bouts.status === 'fulfilled') {
+    const matches = bouts.value.flatMap(group => (group.matches || []).filter(match =>
+      wrestlingTeamMatches(match.winner?.team, teamId) || wrestlingTeamMatches(match.loser?.team, teamId)
+    ).map(match => [match.weight_class || group.weight_class, match.round, match.winner?.name, match.loser?.name, match.result]));
+    gamePane.innerHTML = info + renderWrestlingTable('Tournament bouts', ['Weight', 'Round', 'Winner', 'Loser', 'Result'], matches);
+  } else gamePane.innerHTML = info + failed(bouts);
+  if (wrestlers.status === 'fulfilled') {
+    const entrants = wrestlers.value.filter(wrestler => wrestlingTeamMatches(wrestler.team, teamId));
+    playersPane.innerHTML = renderWrestlingTable('Tournament entrants (not season roster)', ['Wrestler', 'Weight', 'Record', 'Place'],
+      entrants.map(wrestler => [wrestler.name, wrestler.weight_class || wrestler.weight, wrestler.record, wrestler.placement]));
+  } else playersPane.innerHTML = failed(wrestlers);
+  if (standingsPane) {
+    standingsPane.innerHTML = scores.status === 'fulfilled'
+      ? renderWrestlingTable('Tournament team standings', ['Rank', 'Team', 'Points'], scores.value.map(score => [score.rank, score.team, score.score]))
+      : failed(scores);
+  }
+  return results.every(result => result.status === 'fulfilled');
+}
 async function loadSummary(card) {
   if (card.dataset.loaded === 'true' || card.dataset.loading === 'true') return;
   card.dataset.loading = 'true';
@@ -876,10 +1152,8 @@ async function loadSummary(card) {
   const standingsPane = card.querySelector('[data-pane="standings"]');
   const { sport, league, event } = card.dataset;
   if (sport === 'wrestling') {
-    gamePane.innerHTML = '<p class="empty-stats">Detailed wrestling match stats are not available.</p>';
-    playersPane.innerHTML = '<p class="empty-stats">Individual wrestling results and player stats are not available.</p>';
-    if (standingsPane) standingsPane.innerHTML = '<p class="empty-stats">Wrestling standings are not available.</p>';
-    card.dataset.loaded = 'true';
+    const loaded = await loadWrestlingDetails(card, gamePane, playersPane, standingsPane);
+    card.dataset.loaded = String(loaded);
     card.dataset.loading = 'false';
     return;
   }
@@ -922,7 +1196,14 @@ async function loadSummary(card) {
     }
     catch { playersPane.innerHTML = '<p class="empty-stats">Roster averages could not be loaded right now.</p>'; }
   } else {
-    playersPane.innerHTML = extractPlayerStats(summary, card);
+    if (sport === 'volleyball') {
+      const result = await extractVolleyballPlayerStats(summary, card);
+      playersPane.innerHTML = result.html;
+      if (result.retry) {
+        card.dataset.loading = 'false';
+        return;
+      }
+    } else playersPane.innerHTML = extractPlayerStats(summary, card);
   }
   card.dataset.loaded = 'true';
   card.dataset.loading = 'false';
@@ -930,6 +1211,119 @@ async function loadSummary(card) {
 
 dateInput.value = todayString();
 $('#timezone-select').value = timezone;
+const favoriteLeague = $('#favorite-league');
+const favoriteSearch = $('#favorite-search');
+const favoriteTeam = $('#favorite-team');
+const favoriteAdd = $('#favorite-add');
+const favoriteStatus = $('#favorite-status');
+const favoriteFilter = $('#favorites-filter');
+let favoriteDirectoryPromise;
+let directoryTeams = [];
+let directoryRequest = 0;
+function showFavoriteStatus(message = '') {
+  favoriteStatus.textContent = favoriteStorageError || message;
+  const filterStatus = $('#favorite-filter-status');
+  filterStatus.textContent = favoriteStorageError;
+  filterStatus.hidden = !favoriteStorageError;
+}
+function renderFavoriteControls() {
+  favoriteFilter.hidden = favorites.length === 0;
+  if (!favorites.length) favoriteFilter.open = false;
+  $('#favorite-filter-options').innerHTML = favorites.map(favorite =>
+    `<label class="sport-filter-option"><input type="checkbox" data-team="${safeText(favoriteKey(favorite))}" ${favorite.selected ? 'checked' : ''} /> ${safeText(favorite.name)} (${safeText(FAVORITE_LEAGUES[favorite.league].shortLeague)})</label>`
+  ).join('');
+  $('#favorite-list').innerHTML = favorites.map(favorite =>
+    `<li><span>${safeText(favorite.name)} (${safeText(FAVORITE_LEAGUES[favorite.league].shortLeague)})</span><button type="button" data-remove-favorite="${safeText(favoriteKey(favorite))}" aria-label="Remove ${safeText(favorite.name)} from ${safeText(FAVORITE_LEAGUES[favorite.league].shortLeague)} favorites">Remove</button></li>`
+  ).join('');
+  updateTeamFilter(favoriteFilter);
+}
+function renderFavoriteDirectory() {
+  const search = favoriteSearch.value.trim().toLocaleLowerCase();
+  const teams = directoryTeams.filter(team => team.name.toLocaleLowerCase().includes(search));
+  const noun = favoriteLeague.value === 'pga' ? 'golfer' : 'team';
+  favoriteTeam.innerHTML = `<option value="">${teams.length ? `Choose a ${noun}` : `No ${noun}s found`}</option>` +
+    teams.map(team => `<option value="${safeText(team.id)}">${safeText(team.name)}</option>`).join('');
+  favoriteTeam.disabled = !teams.length;
+  favoriteAdd.disabled = true;
+}
+favoriteLeague.addEventListener('change', async () => {
+  const league = favoriteLeague.value;
+  const currentRequest = ++directoryRequest;
+  const golfer = league === 'pga';
+  $('#favorite-search-label').textContent = golfer ? 'Search golfers' : 'Search teams';
+  $('#favorite-team-label').textContent = golfer ? 'Golfer' : 'Team';
+  favoriteSearch.placeholder = golfer ? 'Type a golfer name' : 'Type a team name';
+  directoryTeams = [];
+  favoriteSearch.value = '';
+  favoriteSearch.disabled = true;
+  favoriteTeam.disabled = true;
+  favoriteAdd.disabled = true;
+  favoriteTeam.innerHTML = '<option value="">Choose a league first</option>';
+  showFavoriteStatus();
+  if (!Object.hasOwn(FAVORITE_LEAGUES, league)) return;
+  favoriteTeam.innerHTML = `<option value="">Loading ${golfer ? 'golfers' : 'teams'}…</option>`;
+  try {
+    if (!favoriteDirectoryPromise) favoriteDirectoryPromise = fetch('./data/favorite-teams.json', { signal: AbortSignal.timeout(12000) })
+      .then(response => {
+        if (!response.ok) throw new Error(`Team directory returned HTTP ${response.status}`);
+        return response.json();
+      }).catch(error => {
+        favoriteDirectoryPromise = null;
+        throw error;
+      });
+    const data = await favoriteDirectoryPromise;
+    const teams = data.leagues?.[league];
+    if (!Array.isArray(teams) || !teams.length || teams.some(team =>
+      !team || !/^\d+$/.test(team.id) || typeof team.name !== 'string' || !/^#[0-9a-f]{6}$/i.test(team.color))) {
+      favoriteDirectoryPromise = null;
+      throw new Error(`Invalid team directory for ${league}`);
+    }
+    if (currentRequest !== directoryRequest) return;
+    directoryTeams = teams;
+    favoriteSearch.disabled = false;
+    renderFavoriteDirectory();
+  } catch (error) {
+    if (currentRequest !== directoryRequest) return;
+    console.error('Unable to load the favorite team directory:', error);
+    favoriteTeam.innerHTML = `<option value="">${golfer ? 'Golfers' : 'Teams'} unavailable</option>`;
+    showFavoriteStatus('Could not load the team directory. Select the league again to retry.');
+  }
+});
+favoriteSearch.addEventListener('input', renderFavoriteDirectory);
+favoriteTeam.addEventListener('change', () => { favoriteAdd.disabled = !favoriteTeam.value; });
+favoriteAdd.addEventListener('click', () => {
+  const team = directoryTeams.find(item => item.id === favoriteTeam.value);
+  const league = favoriteLeague.value;
+  if (!team || !Object.hasOwn(FAVORITE_LEAGUES, league)) {
+    showFavoriteStatus('Choose a league and a team or golfer first.');
+    return;
+  }
+  if (favorites.some(item => item.league === league && item.id === team.id)) {
+    showFavoriteStatus('This selection is already in your favorites.');
+    return;
+  }
+  const favorite = { ...team, league, selected: true };
+  favorites.push(favorite);
+  visibleTeams.add(favoriteKey(favorite));
+  saveFavorites();
+  renderFavoriteControls();
+  showFavoriteStatus(`${team.name} added to favorites.`);
+  loadGames();
+});
+$('#favorite-list').addEventListener('click', event => {
+  const button = event.target.closest('button[data-remove-favorite]');
+  if (!button) return;
+  const index = favorites.findIndex(item => favoriteKey(item) === button.dataset.removeFavorite);
+  if (index < 0) return;
+  const [removed] = favorites.splice(index, 1);
+  visibleTeams.delete(favoriteKey(removed));
+  saveFavorites();
+  renderFavoriteControls();
+  showFavoriteStatus(`${removed.name} removed from favorites.`);
+  loadGames();
+});
+renderFavoriteControls();
+showFavoriteStatus();
 $('#settings-button').addEventListener('click', () => $('#settings-dialog').showModal());
 $('#timezone-select').addEventListener('change', event => {
   timezone = event.target.value;
@@ -971,6 +1365,11 @@ teamPills.addEventListener('change', event => {
     if (sport.checked) visibleTeams.add(sport.dataset.team);
     else visibleTeams.delete(sport.dataset.team);
   });
+  if (details === favoriteFilter) {
+    favorites.forEach(favorite => { favorite.selected = visibleTeams.has(favoriteKey(favorite)); });
+    saveFavorites();
+    showFavoriteStatus();
+  }
   updateTeamFilter(details);
   renderFilteredFeed(!selectedDateMode);
 });
