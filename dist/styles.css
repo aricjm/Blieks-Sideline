@@ -34,6 +34,7 @@
 .team-filter[open] .filter-chevron{transform:rotate(180deg)}
 .sport-filter-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:5;min-width:220px;padding:6px;border:1px solid #3b3c3d;border-radius:4px;background:#191a1b;box-shadow:0 10px 24px #0009}
 .sport-filter-option{display:flex;align-items:center;gap:9px;padding:9px 8px;border-radius:3px;color:#dedbd4;font-size:11px;cursor:pointer}
+.select-all-option{border-bottom:1px solid #3b3c3d;border-radius:0;font-weight:700}
 .sport-filter-option:hover{background:#242526}
 .sport-filter-option input{width:14px;height:14px;margin:0;accent-color:var(--team-accent,#e41c38)}
 .sport-filter-option input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}

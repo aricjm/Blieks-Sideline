@@ -8,7 +8,7 @@ body{background:radial-gradient(ellipse 82% 430px at 50% -260px,#5a101e 0%,trans
 .brand-copy strong{color:#f7f6f2}
 .live-indicator i{background:var(--red);box-shadow:0 0 10px #d50a0a88}
 .icon-button:hover,.team-pill:focus-visible{border-color:var(--lightning-blue);color:var(--lightning-blue)}
-.icon-button img{display:block;width:19px;height:19px;object-fit:contain}
+.settings-icon{display:block;width:19px;height:19px;background:var(--red);-webkit-mask:url('./assets/settings.png') center/contain no-repeat;mask:url('./assets/settings.png') center/contain no-repeat}
 .hero{background:linear-gradient(110deg,#090909 0%,#3b0b13 58%,#e41c38 100%);border-color:#8f1728;height:196px;padding:20px 48px}
 .hero:after{background:linear-gradient(90deg,#0b0b0b 0%,#21070bda 44%,#21070b20 90%)}
 .gold-rule{background:var(--lightning-blue)}

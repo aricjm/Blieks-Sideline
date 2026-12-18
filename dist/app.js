@@ -107,8 +107,11 @@ function renderFilteredFeed(groupByDate) {
   }
 }
 function updateTeamFilter(details) {
-  const checkboxes = [...details.querySelectorAll('input[type="checkbox"]')];
+  const checkboxes = [...details.querySelectorAll('input[data-team]')];
   const selectedCount = checkboxes.filter(checkbox => checkbox.checked).length;
+  const selectAll = $('.select-all-sports', details);
+  selectAll.checked = selectedCount === checkboxes.length;
+  selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
   const summary = $('summary', details);
   summary.classList.toggle('active', selectedCount > 0);
   summary.setAttribute('aria-label', `${details.dataset.teamName}, ${selectedCount} of ${checkboxes.length} sports selected`);
@@ -703,7 +706,8 @@ function extractPlayerStats(summary, card) {
   if (card.dataset.sport === 'hockey') return extractHockeyPlayerStats(summary);
   if (card.dataset.sport === 'baseball') return extractBaseballPlayerStats(summary);
   if (card.dataset.sport === 'basketball') return extractBasketballPlayerStats(summary, card);
-  return extractFootballPlayerStats(summary, card);
+  if (card.dataset.sport === 'football') return extractFootballPlayerStats(summary, card);
+  return '<p class="empty-stats">Player stats are not available for this sport.</p>';
 }
 function ordinalRank(rank) {
   if (!Number.isFinite(rank)) return '—';
@@ -870,9 +874,17 @@ async function loadSummary(card) {
   const gamePane = card.querySelector('[data-pane="game"]');
   const playersPane = card.querySelector('[data-pane="players"]');
   const standingsPane = card.querySelector('[data-pane="standings"]');
+  const { sport, league, event } = card.dataset;
+  if (sport === 'wrestling') {
+    gamePane.innerHTML = '<p class="empty-stats">Detailed wrestling match stats are not available.</p>';
+    playersPane.innerHTML = '<p class="empty-stats">Individual wrestling results and player stats are not available.</p>';
+    if (standingsPane) standingsPane.innerHTML = '<p class="empty-stats">Wrestling standings are not available.</p>';
+    card.dataset.loaded = 'true';
+    card.dataset.loading = 'false';
+    return;
+  }
   [gamePane, playersPane].forEach(pane => { pane.innerHTML = '<p class="empty-stats"><span class="refresh-spinner"></span> Loading game stats…</p>'; });
   if (standingsPane) standingsPane.innerHTML = '<p class="empty-stats"><span class="refresh-spinner"></span> Loading standings…</p>';
-  const { sport, league, event } = card.dataset;
   const useRosterAverages = card.dataset.state === 'pre';
   const [summaryResult, standingsResult] = await Promise.allSettled([
     fetch(`${ESPN}/${sport}/${league}/summary?event=${event}`).then(response => {
@@ -901,15 +913,12 @@ async function loadSummary(card) {
     try {
       if (sport === 'hockey') playersPane.innerHTML = '<p class="empty-stats">Skater and goaltender stats will appear when ESPN provides game-day lineups.</p>';
       else if (sport === 'baseball') playersPane.innerHTML = '<p class="empty-stats">Batting and pitching stats will appear when ESPN provides game-day lineups.</p>';
-      else if (league === 'nfl') {
+      else if (sport === 'football') {
         const { html } = await extractUpcomingFootballRoster(card);
         playersPane.innerHTML = html;
       }
       else if (sport === 'basketball') playersPane.innerHTML = await extractUpcomingBasketballRoster(card);
-      else {
-        const { html } = await extractUpcomingFootballRoster(card);
-        playersPane.innerHTML = html;
-      }
+      else playersPane.innerHTML = '<p class="empty-stats">Player stats are not available for this sport.</p>';
     }
     catch { playersPane.innerHTML = '<p class="empty-stats">Roster averages could not be loaded right now.</p>'; }
   } else {
@@ -953,9 +962,16 @@ const teamPills = $('.team-pills');
 teamPills.addEventListener('change', event => {
   const checkbox = event.target.closest('.sport-filter-option input[type="checkbox"]');
   if (!checkbox) return;
-  if (checkbox.checked) visibleTeams.add(checkbox.dataset.team);
-  else visibleTeams.delete(checkbox.dataset.team);
-  updateTeamFilter(checkbox.closest('.team-filter'));
+  const details = checkbox.closest('.team-filter');
+  const sports = checkbox.classList.contains('select-all-sports')
+    ? [...details.querySelectorAll('input[data-team]')]
+    : [checkbox];
+  sports.forEach(sport => {
+    sport.checked = checkbox.checked;
+    if (sport.checked) visibleTeams.add(sport.dataset.team);
+    else visibleTeams.delete(sport.dataset.team);
+  });
+  updateTeamFilter(details);
   renderFilteredFeed(!selectedDateMode);
 });
 teamPills.addEventListener('click', event => {
