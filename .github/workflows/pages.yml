@@ -5,6 +5,7 @@ on:
     branches: [main]
   schedule:
     - cron: '17 6 * * 1'
+    - cron: '*/30 * * 11,12,1,2,3 *'
   workflow_dispatch:
 
 permissions:
@@ -28,9 +29,14 @@ jobs:
         with:
           node-version: '22'
       - name: Build NCAA volleyball box scores
+        if: github.event.schedule != '*/30 * * 11,12,1,2,3 *'
         run: node scripts/build-volleyball-data.mjs
       - name: Build favorite team directory
+        if: github.event.schedule != '*/30 * * 11,12,1,2,3 *'
         run: node scripts/build-favorite-teams.mjs
+      - name: Build wrestling results
+        continue-on-error: true
+        run: node scripts/build-wrestling-results.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

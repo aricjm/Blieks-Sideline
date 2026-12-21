@@ -6,13 +6,13 @@ const WRESTLING_TOURNAMENTS = {
   'nebraska-wrestling:2027-03-06': { id: '1025140132', type: 'predefined', query: '2027 Big Ten Wrestling Championships' }
 };
 const TEAMS = [
-  { key: 'nebraska-football', sport: 'football', league: 'college-football', teamId: '158', shortLeague: 'NCAA FB', color: '#e41c38', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] },
-  { key: 'nebraska-mens-basketball', sport: 'basketball', league: 'mens-college-basketball', teamId: '158', shortLeague: 'MEN', color: '#e41c38', periods: 2, keys: ['1', '2', 'OT'] },
-  { key: 'nebraska-womens-basketball', sport: 'basketball', league: 'womens-college-basketball', teamId: '158', shortLeague: 'WOMEN', color: '#e41c38', periods: 2, keys: ['1', '2', 'OT'] },
+  { key: 'nebraska-football', sport: 'football', league: 'college-football', teamId: '158', shortLeague: 'NCAAF', color: '#e41c38', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] },
+  { key: 'nebraska-mens-basketball', sport: 'basketball', league: 'mens-college-basketball', teamId: '158', shortLeague: 'NCAAM', color: '#e41c38', periods: 2, keys: ['1', '2', 'OT'] },
+  { key: 'nebraska-womens-basketball', sport: 'basketball', league: 'womens-college-basketball', teamId: '158', shortLeague: 'NCAAW', color: '#e41c38', periods: 2, keys: ['1', '2', 'OT'] },
   { key: 'nebraska-volleyball', sport: 'volleyball', league: 'womens-college-volleyball', teamId: '158', shortLeague: 'VB', color: '#e41c38', periods: 5, keys: ['1', '2', '3', '4', '5'] },
-  { key: 'iowa-football', sport: 'football', league: 'college-football', teamId: '2294', shortLeague: 'NCAA FB', color: '#ffcd00', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] },
-  { key: 'iowa-mens-basketball', sport: 'basketball', league: 'mens-college-basketball', teamId: '2294', shortLeague: 'MEN', color: '#ffcd00', periods: 2, keys: ['1', '2', 'OT'] },
-  { key: 'iowa-womens-basketball', sport: 'basketball', league: 'womens-college-basketball', teamId: '2294', shortLeague: 'WOMEN', color: '#ffcd00', periods: 2, keys: ['1', '2', 'OT'] },
+  { key: 'iowa-football', sport: 'football', league: 'college-football', teamId: '2294', shortLeague: 'NCAAF', color: '#ffcd00', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] },
+  { key: 'iowa-mens-basketball', sport: 'basketball', league: 'mens-college-basketball', teamId: '2294', shortLeague: 'NCAAM', color: '#ffcd00', periods: 2, keys: ['1', '2', 'OT'] },
+  { key: 'iowa-womens-basketball', sport: 'basketball', league: 'womens-college-basketball', teamId: '2294', shortLeague: 'NCAAW', color: '#ffcd00', periods: 2, keys: ['1', '2', 'OT'] },
   { key: 'iowa-volleyball', sport: 'volleyball', league: 'womens-college-volleyball', teamId: '2294', shortLeague: 'VB', color: '#ffcd00', periods: 5, keys: ['1', '2', '3', '4', '5'] },
   { key: 'steelers-football', sport: 'football', league: 'nfl', teamId: '23', shortLeague: 'NFL', color: '#ffb612', periods: 4, keys: ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] }
 ];
@@ -34,8 +34,8 @@ const WRESTLING_EVENTS = [
   { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Penn', date: '2026-11-21T18:30:00-05:00', venue: 'The Palestra', location: 'Philadelphia, PA', homeAway: 'away', score: ['36', '0'], complete: true },
   { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Keystone Classic', date: '2026-11-22T12:00:00-05:00', venue: 'The Palestra', location: 'Philadelphia, PA', homeAway: 'neutral', tournament: true },
   { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Cliff Keen Las Vegas Invitational', date: '2026-12-04T10:00:00-08:00', venue: 'Paradise Event Center', location: 'Las Vegas, NV', homeAway: 'neutral', tournament: true },
-  { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Campbell', date: '2026-12-19T18:00:00-06:00', venue: 'Devaney Center', location: 'Lincoln, NE', homeAway: 'home' },
-  { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Virginia', date: '2026-12-20T13:30:00-06:00', venue: 'Devaney Center', location: 'Lincoln, NE', homeAway: 'home' },
+  { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Campbell', date: '2026-12-19T18:00:00-06:00', venue: 'Devaney Center', location: 'Lincoln, NE', homeAway: 'home', score: ['42', '7'], complete: true },
+  { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Virginia', date: '2026-12-20T13:30:00-06:00', venue: 'Devaney Center', location: 'Lincoln, NE', homeAway: 'home', score: ['37', '5'], complete: true },
   { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Purdue', date: '2027-01-03T11:00:00-06:00', venue: 'Holloway Gymnasium', location: 'West Lafayette, IN', homeAway: 'away' },
   { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Rutgers', date: '2027-01-15T19:00:00-06:00', venue: 'Devaney Center', location: 'Lincoln, NE', homeAway: 'home' },
   { key: 'nebraska-wrestling', teamId: '158', teamName: 'Nebraska Cornhuskers', opponent: 'Maryland', date: '2027-01-22T18:00:00-05:00', venue: 'Schanwald Pavilion', location: 'College Park, MD', homeAway: 'away' },
@@ -206,7 +206,11 @@ async function fetchTeamSchedule(config) {
   const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error(`ESPN returned ${response.status}`);
   const data = await response.json();
-  return (data.events || []).map(event => {
+  const events = await Promise.all((data.events || []).map(async event => {
+    const status = event.status || event.competitions?.[0]?.status;
+    return ['in', 'post'].includes(status?.type?.state) ? await withLiveScores(event, config) : event;
+  }));
+  return events.map(event => {
     const competition = event.competitions?.[0] || {};
     for (const competitor of competition.competitors || []) {
       const team = competitor.team || {};
@@ -214,6 +218,29 @@ async function fetchTeamSchedule(config) {
     }
     return { event: { ...event, status: event.status || competition.status }, config };
   }).filter(({ event }) => hasFeaturedTeam(event, config));
+}
+const scoreboardRequests = new Map();
+// The team schedule endpoint omits scores and period lines, so overlay them from the scoreboard feed.
+async function withLiveScores(event, config) {
+  try {
+    const day = localDateKey(new Date(event.date || event.competitions?.[0]?.date)).replaceAll('-', '');
+    const url = `${ESPN}/${config.sport}/${config.league}/scoreboard?dates=${day}&limit=300`;
+    if (!scoreboardRequests.has(url)) {
+      scoreboardRequests.set(url, fetch(url, { signal: AbortSignal.timeout(12000) }).then(r => r.ok ? r.json() : null).catch(() => null));
+      setTimeout(() => scoreboardRequests.delete(url), 30000);
+    }
+    const live = (await scoreboardRequests.get(url))?.events?.find(item => String(item.id) === String(event.id));
+    if (!live) return event;
+    const liveCompetition = live.competitions?.[0] || {};
+    const competition = event.competitions?.[0] || {};
+    const competitors = (competition.competitors || []).map(competitor => {
+      const match = liveCompetition.competitors?.find(c => String(c.id ?? c.team?.id) === String(competitor.id ?? competitor.team?.id));
+      return match ? { ...competitor, score: match.score, linescores: match.linescores, statistics: match.statistics || competitor.statistics } : competitor;
+    });
+    return { ...event, status: live.status || liveCompetition.status || event.status, competitions: [{ ...competition, competitors }, ...(event.competitions || []).slice(1)] };
+  } catch {
+    return event;
+  }
 }
 async function fetchScoreboard(config, date) {
   return (await fetchTeamSchedule(config)).filter(({ event }) => {
@@ -271,8 +298,19 @@ async function fetchVolleyballScoreboard(date, offset) {
     localDateKey(new Date(event.date || event.competitions?.[0]?.date)) === date
   ).map(config => ({ event, config })));
 }
+let wrestlingResults = {};
+async function loadWrestlingResults() {
+  try {
+    const response = await fetch('./data/wrestling-results.json', { cache: 'no-cache', signal: AbortSignal.timeout(12000) });
+    if (response.ok) wrestlingResults = await response.json();
+  } catch { /* keep the previous results */ }
+}
+function withWrestlingResult(item) {
+  const score = wrestlingResults[`${item.key}:${item.date.slice(0, 10)}`];
+  return Array.isArray(score) ? { ...item, score, complete: true } : item;
+}
 function wrestlingEventsForFeed() {
-  return WRESTLING_EVENTS
+  return WRESTLING_EVENTS.map(withWrestlingResult)
     .filter(item => {
       if (selectedDateMode) return localDateKey(new Date(item.date)) === dateInput.value;
       return isLiveOrUpcoming(createWrestlingEvent(item));
@@ -338,6 +376,7 @@ async function loadGames() {
   if (golfConfigs.length) requests.push(fetchGolfScoreboard(golfConfigs, selectedDateMode ? dateInput.value : ''));
   if (selectedDateMode) requests.push(...[0, 1].map(offset => fetchVolleyballScoreboard(dateInput.value, offset)));
   const results = await Promise.allSettled(requests);
+  await loadWrestlingResults();
   if (thisRequest !== requestId) return;
   const uniqueGames = new Map();
   for (const game of [
